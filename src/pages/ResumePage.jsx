@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import SectionHeading from '../components/SectionHeading.jsx'
 
-const resumeUrl = '/resume 5.0.pdf'
+const resumeUrl = `${import.meta.env.BASE_URL}resume 5.0.pdf`
 
 export default function ResumePage() {
   const [pdfAvailable, setPdfAvailable] = useState(null)
