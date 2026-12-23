@@ -1,7 +1,6 @@
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState
@@ -16,8 +15,6 @@ const bootLines = [
   'ESTABLISHING CREATIVE CONNECTION .. OK',
   'WELCOME. TYPE `help` TO EXPLORE.',
 ]
-
-const commandList = 'whoami  help  ls  pwd  cat  clear  date  skills  projects  contact'
 
 function responseFor(command) {
   const [first, ...rest] = command.trim().split(/\s+/)
@@ -66,25 +63,18 @@ export default function Terminal() {
   const prompt = useMemo(() => 'visitor@portfolio:~$', [])
 
   const cursorMeasureRef = useRef(null)
+  const cursorRef = useRef(null)
 
-  const [caretPosition, setCaretPosition] = useState(0)
-  const [inputFocused, setInputFocused] = useState(false)
-  const [cursorLeft, setCursorLeft] = useState(0)  
-
-  useLayoutEffect(() => {
+  const syncCursorPosition = () => {
     const inputElement = inputRef.current
     const measureElement = cursorMeasureRef.current
+    const cursorElement = cursorRef.current
 
-    if (!inputElement || !measureElement) return
+    if (!inputElement || !measureElement || !cursorElement) return
 
-    const position = inputElement.selectionStart ?? caretPosition
-
-    const textBeforeCursor = input.slice(0, position)
-
-    measureElement.textContent = textBeforeCursor
-
-    setCursorLeft(measureElement.getBoundingClientRect().width)
-  }, [input, caretPosition])  
+    measureElement.textContent = inputElement.value.slice(0, inputElement.selectionStart ?? 0)
+    cursorElement.style.left = `${measureElement.getBoundingClientRect().width}px`
+  }
 
   useEffect(() => {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
@@ -105,7 +95,7 @@ export default function Terminal() {
 
   useEffect(() => {
     if (bodyRef.current) bodyRef.current.scrollTop = bodyRef.current.scrollHeight
-  }, [output, bootText])
+  }, [output])
 
   const interruptBoot = useCallback(() => {
     if (bootDone) return
@@ -155,27 +145,18 @@ export default function Terminal() {
                 interruptBoot()
                 setInput(event.target.value)
 
-                setCaretPosition(
-                  event.target.selectionStart ?? event.target.value.length
-                )
+                syncCursorPosition()
               }}
-              onSelect={(event) => {
-                setCaretPosition(
-                  event.currentTarget.selectionStart ?? 0
-                )
+              onSelect={() => {
+                syncCursorPosition()
               }}
-              onClick={(event) => {
-                setCaretPosition(
-                  event.currentTarget.selectionStart ?? 0
-                )
+              onClick={() => {
+                syncCursorPosition()
               }}
-              onKeyUp={(event) => {
-                setCaretPosition(
-                  event.currentTarget.selectionStart ?? 0
-                )
+              onKeyUp={() => {
+                syncCursorPosition()
               }}
-              onFocus={() => setInputFocused(true)}
-              onBlur={() => setInputFocused(false)}
+              onFocus={syncCursorPosition}
               onKeyDown={handleKeyDown}
             />
 
@@ -184,14 +165,11 @@ export default function Terminal() {
               className="terminal-cursor-measure"
               aria-hidden="true"
             />
-
-            {inputFocused && (
-              <span
-                className="terminal-cursor"
-                aria-hidden="true"
-                style={{ left: `${cursorLeft}px` }}
-              />
-            )}            
+            <span
+              ref={cursorRef}
+              className="terminal-cursor terminal-input-cursor"
+              aria-hidden="true"
+            />
 
             {/* <span className="terminal-cursor" aria-hidden="true" /> */}
           </div>

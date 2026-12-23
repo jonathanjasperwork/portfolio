@@ -1,38 +1,43 @@
-
-import { useEffect, useState } from 'react'
+import { useEffect, useRef } from 'react'
 
 export default function CustomCursor() {
-  const [position, setPosition] = useState({ x: -100, y: -100 })
-  const [visible, setVisible] = useState(false)
+  const cursorRef = useRef(null)
 
   useEffect(() => {
-    const moveCursor = (e) => {
-      setPosition({ x: e.clientX, y: e.clientY })
-      setVisible(true)
+    const cursor = cursorRef.current
+    if (!cursor || !window.matchMedia('(pointer: fine)').matches) return
+
+    let frameId = 0
+    let x = -100
+    let y = -100
+
+    const moveCursor = (event) => {
+      x = event.clientX
+      y = event.clientY
+
+      // Coalesce high-frequency pointer events into one visual update per frame.
+      if (frameId) return
+      frameId = window.requestAnimationFrame(() => {
+        cursor.style.transform = `translate3d(${x}px, ${y}px, 0)`
+        cursor.classList.add('is-visible')
+        frameId = 0
+      })
     }
 
-    const hideCursor = () => setVisible(false)
-    const showCursor = () => setVisible(true)
+    const hideCursor = () => cursor.classList.remove('is-visible')
 
-    window.addEventListener('mousemove', moveCursor)
+    window.addEventListener('pointermove', moveCursor, { passive: true })
     document.addEventListener('mouseleave', hideCursor)
-    document.addEventListener('mouseenter', showCursor)
 
     return () => {
-      window.removeEventListener('mousemove', moveCursor)
+      window.removeEventListener('pointermove', moveCursor)
       document.removeEventListener('mouseleave', hideCursor)
-      document.removeEventListener('mouseenter', showCursor)
+      if (frameId) window.cancelAnimationFrame(frameId)
     }
   }, [])
 
   return (
-    <div
-      className={`custom-cursor ${visible ? 'is-visible' : ''}`}
-      style={{
-        left: position.x,
-        top: position.y,
-      }}
-    >
+    <div ref={cursorRef} className="custom-cursor" aria-hidden="true">
       <div className="scope-ring">
         <span className="scope-top" />
         <span className="scope-bottom" />

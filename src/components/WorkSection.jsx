@@ -1,5 +1,4 @@
-import { useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { useEffect, useRef, useState } from 'react'
 import SectionHeading from './SectionHeading'
 import { experience } from '../data/experience'
 
@@ -8,13 +7,7 @@ function ExperienceEntry({ item, index }) {
   const detailsId = `experience-details-${index}`
 
   return (
-    <motion.article
-      className="work-entry"
-      initial={{ opacity: 0, y: 22 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: false, amount: 0.15 }}
-      transition={{ duration: 0.45, delay: Math.min(index * 0.06, 0.24), ease: [0.22, 1, 0.36, 1] }}
-    >
+    <article className="work-entry">
       <div className="work-entry-date">
         <span>{item.period}</span>
         <span className="work-entry-location">{item.location}</span>
@@ -46,42 +39,63 @@ function ExperienceEntry({ item, index }) {
           </span>
         </button>
 
-        <AnimatePresence initial={false}>
-          {expanded && (
-            <motion.div
-              id={detailsId}
-              className="work-entry-details"
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.28, ease: 'easeInOut' }}
-            >
-              <div className="work-entry-details-inner">
-                <p className="work-entry-detail-label">SELECTED CONTRIBUTIONS</p>
-                <ul>
-                  {item.achievements.map((achievement) => (
-                    <li key={achievement}>{achievement}</li>
-                  ))}
-                </ul>
+        <div
+          id={detailsId}
+          className={`work-entry-details${expanded ? ' is-open' : ''}`}
+          aria-hidden={!expanded}
+          inert={!expanded}
+        >
+          <div className="work-entry-details-inner">
+            <p className="work-entry-detail-label">SELECTED CONTRIBUTIONS</p>
+            <ul>
+              {item.achievements.map((achievement) => (
+                <li key={achievement}>{achievement}</li>
+              ))}
+            </ul>
 
-                <p className="work-entry-detail-label">TOOLS & TECHNOLOGIES</p>
-                <div className="work-entry-tags">
-                  {item.technologies.map((technology) => (
-                    <span key={technology}>{technology}</span>
-                  ))}
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+            <p className="work-entry-detail-label">TOOLS & TECHNOLOGIES</p>
+            <div className="work-entry-tags">
+              {item.technologies.map((technology) => (
+                <span key={technology}>{technology}</span>
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
-    </motion.article>
+    </article>
   )
 }
 
 export default function WorkSection() {
+  const sectionRef = useRef(null)
+
+  useEffect(() => {
+    const section = sectionRef.current
+    if (!section) return
+
+    section.classList.add('has-reveal')
+    const entries = section.querySelectorAll('.work-entry')
+
+    // Reveal each entry once. No React state updates are needed while scrolling.
+    if (!('IntersectionObserver' in window)) {
+      entries.forEach((entry) => entry.classList.add('is-visible'))
+      return
+    }
+
+    const observer = new IntersectionObserver((observations) => {
+      observations.forEach((observation) => {
+        if (!observation.isIntersecting) return
+        observation.target.classList.add('is-visible')
+        observer.unobserve(observation.target)
+      })
+    }, { threshold: 0.12, rootMargin: '0px 0px -35px 0px' })
+
+    entries.forEach((entry) => observer.observe(entry))
+    return () => observer.disconnect()
+  }, [])
+
   return (
-    <section className="work-section" aria-labelledby="work-section-title">
+    <section ref={sectionRef} className="work-section" aria-labelledby="work-section-title">
       <div className="work-section-heading">
         <SectionHeading
           eyebrow="PROFESSIONAL EXPERIENCE"

@@ -9,9 +9,11 @@ export default function ParticlesBackground() {
       enable: false,
     },
 
-    fpsLimit: 45,
+    fpsLimit: 30,
+    pauseOnBlur: true,
+    pauseOnOutsideViewport: true,
 
-    detectRetina: true,
+    detectRetina: false,
 
     background: {
       color: {
@@ -21,10 +23,10 @@ export default function ParticlesBackground() {
 
     particles: {
       number: {
-        value: 100,
+        value: 42,
         density: {
           enable: true,
-          area: 800,
+          area: 1000,
         },
       },
 
@@ -49,7 +51,7 @@ export default function ParticlesBackground() {
 
       links: {
         enable: true,
-        distance: 130,
+        distance: 110,
         color: '#00ff99',
         opacity: 0.25,
         width: 1,
@@ -57,7 +59,7 @@ export default function ParticlesBackground() {
 
       move: {
         enable: true,
-        speed: 0.8,
+        speed: 0.55,
         direction: 'none',
         random: false,
         straight: false,
