@@ -749,3 +749,57 @@ img { max-width: 100%; }
   pointer-events: none;
   animation: terminal-blink 1s steps(2, start) infinite;
 }
+
+/* Performance refinements: preserve the existing visual design. */
+@media (pointer: fine) {
+  .custom-cursor {
+    left: 0;
+    top: 0;
+    transform: translate3d(-100px, -100px, 0);
+  }
+}
+
+/* Keep the terminal's decorative cursor out of layout until the input is focused. */
+.terminal-input-cursor {
+  display: none !important;
+  margin-left: 0;
+}
+.terminal-input-wrapper:focus-within .terminal-input-cursor {
+  display: block !important;
+}
+
+/* Reveal experience entries once, without scroll-linked React renders. */
+.work-section.has-reveal .work-entry {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  transition: opacity 420ms ease, transform 420ms cubic-bezier(.22, 1, .36, 1);
+}
+.work-section.has-reveal .work-entry.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Native CSS expansion replaces per-frame JavaScript height animation. */
+.work-entry-details {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 280ms ease, opacity 200ms ease;
+}
+.work-entry-details-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+.work-entry-details.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .work-section.has-reveal .work-entry,
+  .work-entry-details {
+    opacity: 1;
+    transform: none;
+    transition: none !important;
+  }
+}
